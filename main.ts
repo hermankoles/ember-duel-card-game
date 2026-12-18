@@ -28,10 +28,15 @@ const dossier = buildDossier(repoDir, {
 // readable by the grader's other user and overwritable on a rerun.
 function loosen(path: string): void {
   const stat = statSync(path);
-  chmodSync(path, stat.isDirectory() ? 0o755 : 0o644);
+  try {
+    chmodSync(path, stat.isDirectory() ? 0o755 : 0o644);
+  } catch {
+    // The output root belongs to the grader; its mode is not ours to set.
+  }
   if (stat.isDirectory()) for (const name of readdirSync(path)) loosen(join(path, name));
 }
-loosen(outDir);
+for (const folder of ["game", "screenshots"]) loosen(join(outDir, folder));
 
 writeFileSync(join(outDir, "dossier.json"), dossier);
+chmodSync(join(outDir, "dossier.json"), 0o644);
 console.log(`Ember Duel handed in: dossier.json is ${dossier.length} bytes`);
